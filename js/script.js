@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const TELEGRAM_TOKEN = "8728324632:AAGmFAmQEXR2g28nrxXsDFugLUMp0ilbZIw";
-  const TELEGRAM_CHAT_IDS = ["276229119", "5494302874"];
+  const ORDERS_ENABLED = false;
+
   const GOOGLE_SHEETS_URL =
     "https://script.google.com/macros/s/AKfycbwXKy9ut77nQpWy8GDa5YcpUuKxrTo9tamNEo1BqgvpjvuRoyHMx61RXOJLG3OVxXZH/exec";
 
@@ -60,54 +60,6 @@
   const submitBtn = document.getElementById("submit-btn");
   const commentCount = document.getElementById("comment-count");
   const charCounter = document.querySelector(".char-counter");
-
-  async function sendToTelegram(orderData) {
-    try {
-      const message = `🆕 *НОВЫЙ ЗАКАЗ С САЙТА*
-
-👤 *Клиент:* ${orderData.name}
-📞 *Телефон:* ${orderData.phone}
-📧 *Email:* ${orderData.email || "не указан"}
-💬 *Комментарий:* ${orderData.comment || "нет"}
-
-🛒 *Состав заказа:*
-${orderData.items
-  .map((item) => {
-    let text = `• ${item.name} x${item.quantity} — ${item.price * item.quantity}₽`;
-    if (item.teaSelection && item.teaSelection.length) {
-      text += `\n  Чаи: ${item.teaSelection.join(", ")}`;
-    }
-    return text;
-  })
-  .join("\n")}
-
-💰 *ИТОГО: ${orderData.items.reduce((sum, item) => sum + item.price * item.quantity, 0)}₽*
-
-📅 ${new Date().toLocaleString("ru-RU")}`;
-
-      const url = `https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`;
-      const results = await Promise.allSettled(
-        TELEGRAM_CHAT_IDS.map((chatId) =>
-          fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              chat_id: chatId,
-              text: message,
-              parse_mode: "Markdown",
-            }),
-          }).then((r) => r.json()),
-        ),
-      );
-
-      const first = results.find(
-        (r) => r.status === "fulfilled" && r.value?.ok,
-      );
-      return first ? first.value : results[0]?.value || { ok: false };
-    } catch (error) {
-      return { ok: false, error: error.message };
-    }
-  }
 
   async function sendToGoogleSheets(orderData) {
     try {
@@ -433,6 +385,8 @@ ${orderData.items
   });
 
   function addToCartDirect(product) {
+    if (!ORDERS_ENABLED) return;
+
     if (product.quantity < (product.minQuantity || 1)) {
       alert(
         `Минимальное количество для "${product.name}": ${product.minQuantity} шт`,
@@ -686,7 +640,7 @@ ${orderData.items
     }
 
     function updateSubmitButton() {
-      submitBtn.disabled = !isFormValid();
+      submitBtn.disabled = !ORDERS_ENABLED || !isFormValid();
       if (nameInput.value === "")
         nameInput.classList.remove("valid", "invalid");
       if (phoneInput.value === "")
@@ -703,6 +657,8 @@ ${orderData.items
 
     const submitHandler = async (e) => {
       e.preventDefault();
+
+      if (!ORDERS_ENABLED) return;
 
       if (!isFormValid()) {
         alert("Пожалуйста, исправьте ошибки в форме");
@@ -743,23 +699,9 @@ ${orderData.items
           })),
         };
 
-        const [telegramResult, sheetsResult] = await Promise.allSettled([
-          sendToTelegram(orderData),
-          sendToGoogleSheets(orderData),
-        ]);
+        const sheetsResult = await sendToGoogleSheets(orderData);
 
-        const results = {
-          telegram:
-            telegramResult.status === "fulfilled"
-              ? { success: telegramResult.value?.ok === true }
-              : { success: false },
-          sheets:
-            sheetsResult.status === "fulfilled"
-              ? { success: sheetsResult.value?.success === true }
-              : { success: false },
-        };
-
-        if (results.telegram.success || results.sheets.success) {
+        if (sheetsResult.success) {
           alert("✅ Спасибо! Ваш заказ принят.");
 
           cart = [];

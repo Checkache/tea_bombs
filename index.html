@@ -96,6 +96,13 @@
     <!-- Catalog -->
     <section id="catalog" class="fade-in-section">
       <h2 class="section-title font-accent">Каталог</h2>
+      <div class="order-pause-notice" role="status">
+        <span class="order-pause-icon" aria-hidden="true">✦</span>
+        <div>
+          <h3>Заказы временно приостановлены</h3>
+          <p>Сейчас магазин временно не принимает заказы. Каталог можно посмотреть — будем рады видеть вас снова, когда приём заказов возобновится.</p>
+        </div>
+      </div>
       <div class="catalog-grid">
 
         <!-- Товар: Набор 4 шт (Требует выбора чая) -->
@@ -109,7 +116,7 @@
             <p class="product-composition">Чай на выбор из чайной карты, подарочная упаковка, мини открытка, крафт пакет
             </p>
             <p class="product-price">1200 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -125,7 +132,7 @@
               <option value="с ягодами">с ягодами — 1200 ₽</option>
             </select>
             <p class="product-price">850 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -137,7 +144,7 @@
             <p class="product-composition">Конфеты из изомальта с вашим логотипом</p>
               <div class="product-min-info">Минимальный заказ: 30 шт</div>
             <p class="product-price">25 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -148,7 +155,7 @@
             <h3 class="product-name font-accent">Авторский чай (50 гр)</h3>
             <p class="product-composition">Авторский чай из чайной карты в подарочной упаковке, мини открытка</p>
             <p class="product-price">250 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -160,7 +167,7 @@
             <p class="product-composition">Чай на выбор из чайной карты, подарочная упаковка, мини открытка, крафт пакет
             </p>
             <p class="product-price">700 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -172,7 +179,7 @@
             <p class="product-composition">Чай на выбор из чайной карты, подарочная упаковка, мини открытка, крафт пакет
             </p>
             <p class="product-price">950 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -184,7 +191,7 @@
             <p class="product-composition">Чай на выбор из чайной карты, подарочная упаковка, мини открытка, крафт пакет
             </p>
             <p class="product-price">1600 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -197,7 +204,7 @@
             </p>
               <div class="product-min-info">Минимальный заказ: 5 шт</div>
             <p class="product-price">400 ₽</p>
-            <button type="button" class="btn-buy js-add-to-cart">В корзину</button>
+            <button type="button" class="btn-buy js-add-to-cart" disabled>Заказы временно закрыты</button>
           </div>
         </article>
 
@@ -451,6 +458,13 @@
     <!-- Contacts -->
     <section class="contact-section fade-in-section" id="contacts">
       <h2 class="section-title font-accent">Оформление заказа</h2>
+      <div class="order-pause-notice order-pause-notice-compact" role="status">
+        <span class="order-pause-icon" aria-hidden="true">✦</span>
+        <div>
+          <h3>Приём заказов приостановлен</h3>
+          <p>Пожалуйста, загляните позже.</p>
+        </div>
+      </div>
       <div class="form-wrapper">
         <form class="contact-form" id="contactForm" novalidate>
 
@@ -488,7 +502,7 @@
             <div class="char-counter"><span id="comment-count">0</span>/300 символов</div>
           </div>
 
-          <button type="submit" class="btn btn-primary" id="submit-btn">Отправить заказ</button>
+          <button type="submit" class="btn btn-primary" id="submit-btn" disabled>Заказы временно закрыты</button>
         </form>
       </div>
     </section>
@@ -499,7 +513,7 @@
       <p class="footer-logo font-accent">Tea Bombs•Moscow•</p>
       <div class="footer-contacts">
         <p>Москва</p>
-        <p><a href="tel:+79991234567">+7 (988) 562-37-01</a></p>
+        <!-- <p><a href="tel:+79991234567">+7 (988) 562-37-01</a></p> -->
         <!-- <p><a href="mailto:hello@teabombs.ru">hello@teabombs.ru</a></p> -->
       </div>
       <div class="social-links">
@@ -577,7 +591,7 @@
         <span>Итого:</span>
         <span id="cartTotalPrice">0 ₽</span>
       </div>
-      <button class="btn btn-primary" id="checkoutBtn">Оформить заказ</button>
+      <button class="btn btn-primary" id="checkoutBtn" disabled>Заказы временно закрыты</button>
     </div>
   </div>
 
