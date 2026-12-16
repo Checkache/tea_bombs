@@ -15,11 +15,11 @@
 
   const teaFlavors = [
     "Имбирный лимон",
-    "Айва с персиком",
+    "Спелый барбарис",
     "Манговый рай",
     "Хамелеон",
     "Пина Колада",
-    "Пуэр Лесные ягоды",
+    "Мятная малина",
     "Таежный",
     "Мишки Гамми",
     "1001 Ночь",
@@ -31,6 +31,8 @@
   let cart = [];
   let currentProduct = null;
   let selectedTeas = [];
+  let activeModal = null;
+  let modalReturnFocus = null;
 
   const loader = document.getElementById("page-loader");
   const navToggle = document.getElementById("navToggle");
@@ -60,6 +62,7 @@
   const submitBtn = document.getElementById("submit-btn");
   const commentCount = document.getElementById("comment-count");
   const charCounter = document.querySelector(".char-counter");
+  const formFeedback = document.getElementById("form-feedback");
 
   async function sendToGoogleSheets(orderData) {
     try {
@@ -103,7 +106,10 @@
     const saved = localStorage.getItem("teaBombsCart");
     if (saved) {
       try {
-        cart = JSON.parse(saved);
+        const storedCart = JSON.parse(saved);
+        cart = Array.isArray(storedCart)
+          ? storedCart.filter((item) => item && typeof item === "object")
+          : [];
       } catch (e) {
         cart = [];
       }
@@ -127,18 +133,38 @@
     { threshold: 0.1 },
   );
 
+  function setNavOpen(isOpen, restoreFocus = false) {
+    if (!navToggle || !nav) return;
+    const isMobile = window.matchMedia("(max-width: 768px)").matches;
+    nav.classList.toggle("open", isOpen);
+    navToggle.classList.toggle("open", isOpen);
+    navToggle.setAttribute("aria-expanded", String(isOpen));
+    navToggle.setAttribute("aria-label", isOpen ? "Закрыть меню" : "Открыть меню");
+    nav.setAttribute("aria-hidden", String(isMobile && !isOpen));
+    nav.inert = isMobile && !isOpen;
+    if (!isOpen && restoreFocus) navToggle.focus();
+  }
+
+  setNavOpen(false);
+
   if (navToggle && nav) {
     navToggle.addEventListener("click", () => {
-      nav.classList.toggle("open");
-      navToggle.classList.toggle("open");
+      setNavOpen(!nav.classList.contains("open"));
     });
     nav.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        nav.classList.remove("open");
-        navToggle.classList.remove("open");
-      });
+      link.addEventListener("click", () => setNavOpen(false));
     });
   }
+
+  window.addEventListener("resize", () => {
+    if (
+      nav &&
+      (!window.matchMedia("(max-width: 768px)").matches ||
+        !nav.classList.contains("open"))
+    ) {
+      setNavOpen(false);
+    }
+  });
 
   window.addEventListener(
     "scroll",
@@ -149,7 +175,7 @@
   );
 
   function updateCartUI() {
-    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+    const totalItems = cart.reduce((sum, item) => sum + (Number(item?.quantity) || 0), 0);
     if (cartCountEl) {
       cartCountEl.textContent = totalItems;
       cartCountEl.style.display = totalItems > 0 ? "flex" : "none";
@@ -157,70 +183,101 @@
 
     if (!cartItemsContainer) return;
 
-    cartItemsContainer.innerHTML = "";
+    cartItemsContainer.replaceChildren();
     let totalSum = 0;
 
     if (cart.length === 0) {
-      cartItemsContainer.innerHTML =
-        '<p class="empty-cart-msg">Корзина пуста</p>';
+      const emptyMessage = document.createElement("p");
+      emptyMessage.className = "empty-cart-msg";
+      emptyMessage.textContent = "Корзина пуста";
+      cartItemsContainer.appendChild(emptyMessage);
     } else {
       cart.forEach((item, index) => {
-        const itemTotal = item.price * item.quantity;
+        const quantity = Number(item?.quantity) || 0;
+        const price = Number(item?.price) || 0;
+        const itemTotal = price * quantity;
+        const itemName = String(item?.name ?? "Товар");
+        const minQuantity = Number(item?.minQuantity) || 1;
         totalSum += itemTotal;
 
-        const div = document.createElement("div");
-        div.className = "cart-item";
+        const row = document.createElement("div");
+        row.className = "cart-item";
 
-        let details = "";
-        if (item.teaSelection && item.teaSelection.length > 0) {
-          details = item.teaSelection.join(", ");
+        const info = document.createElement("div");
+        info.className = "cart-item-info";
+
+        const title = document.createElement("h4");
+        title.textContent = itemName;
+        if (minQuantity > 1) {
+          title.append(document.createTextNode(` (мин. ${minQuantity} шт)`));
         }
 
-        // Определяем минимальное количество для этого товара
-        const minQuantity = item.minQuantity || 1;
+        const details = document.createElement("p");
+        details.textContent = Array.isArray(item?.teaSelection)
+          ? item.teaSelection.map((tea) => String(tea)).join(", ")
+          : "";
 
-        div.innerHTML = `
-        <div class="cart-item-info">
-          <h4>${item.name} ${minQuantity > 1 ? `(мин. ${minQuantity} шт)` : ""}</h4>
-          <p>${details}</p>
-          <div class="cart-item-qty">
-            <button class="qty-decrease" data-index="${index}" ${item.quantity <= minQuantity ? "disabled" : ""}>−</button>
-            <span>${item.quantity}</span>
-            <button class="qty-increase" data-index="${index}" ${item.quantity >= 99 ? "disabled" : ""}>+</button>
-          </div>
-          <p><strong>${itemTotal} ₽</strong></p>
-        </div>
-        <button class="cart-item-remove" data-index="${index}">&times;</button>
-      `;
-        cartItemsContainer.appendChild(div);
+        const quantityControls = document.createElement("div");
+        quantityControls.className = "cart-item-qty";
+
+        const decrease = document.createElement("button");
+        decrease.type = "button";
+        decrease.className = "qty-decrease";
+        decrease.dataset.index = String(index);
+        decrease.textContent = "−";
+        decrease.setAttribute("aria-label", `Уменьшить количество товара ${itemName}`);
+        decrease.disabled = quantity <= minQuantity;
+
+        const quantityLabel = document.createElement("span");
+        quantityLabel.textContent = String(quantity);
+        quantityLabel.setAttribute("aria-label", `Количество: ${quantity}`);
+
+        const increase = document.createElement("button");
+        increase.type = "button";
+        increase.className = "qty-increase";
+        increase.dataset.index = String(index);
+        increase.textContent = "+";
+        increase.setAttribute("aria-label", `Увеличить количество товара ${itemName}`);
+        increase.disabled = quantity >= 99;
+
+        quantityControls.append(decrease, quantityLabel, increase);
+
+        const total = document.createElement("p");
+        const totalStrong = document.createElement("strong");
+        totalStrong.textContent = `${itemTotal} ₽`;
+        total.appendChild(totalStrong);
+
+        info.append(title, details, quantityControls, total);
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "cart-item-remove";
+        remove.dataset.index = String(index);
+        remove.textContent = "×";
+        remove.setAttribute("aria-label", `Удалить товар ${itemName} из корзины`);
+
+        row.append(info, remove);
+        cartItemsContainer.appendChild(row);
       });
 
-      // Добавляем обработчики для кнопок количества
       document.querySelectorAll(".qty-decrease").forEach((btn) => {
         btn.addEventListener("click", function () {
-          const index = parseInt(this.dataset.index);
+          const index = Number(this.dataset.index);
           const item = cart[index];
-          const minQuantity = item.minQuantity || 1;
+          const minQuantity = Number(item?.minQuantity) || 1;
 
-          if (item.quantity > minQuantity) {
+          if (item && item.quantity > minQuantity) {
             item.quantity--;
             saveCart();
             updateCartUI();
-          } else {
-            // Показываем подсказку о минимальном количестве
-            alert(
-              `Минимальное количество для "${item.name}": ${minQuantity} шт`,
-            );
           }
         });
       });
 
       document.querySelectorAll(".qty-increase").forEach((btn) => {
         btn.addEventListener("click", function () {
-          const index = parseInt(this.dataset.index);
-          const item = cart[index];
-
-          if (item.quantity < 99) {
+          const item = cart[Number(this.dataset.index)];
+          if (item && item.quantity < 99) {
             item.quantity++;
             saveCart();
             updateCartUI();
@@ -230,7 +287,8 @@
 
       document.querySelectorAll(".cart-item-remove").forEach((btn) => {
         btn.addEventListener("click", function () {
-          const index = parseInt(this.dataset.index);
+          const index = Number(this.dataset.index);
+          if (!Number.isInteger(index) || index < 0 || index >= cart.length) return;
           cart.splice(index, 1);
           saveCart();
           updateCartUI();
@@ -243,11 +301,46 @@
     }
   }
 
-  function openCart() {
-    if (cartModal) cartModal.style.display = "block";
+  const modalFocusableSelector =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  function openModal(modal, preferredFocus) {
+    if (!modal) return;
+
+    if (!activeModal) modalReturnFocus = document.activeElement;
+    if (activeModal && activeModal !== modal) {
+      activeModal.style.display = "none";
+      activeModal.setAttribute("aria-hidden", "true");
+    }
+
+    activeModal = modal;
+    modal.style.display = "block";
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+
+    const firstFocusable = modal.querySelector(modalFocusableSelector);
+    const target = preferredFocus || firstFocusable || modal;
+    requestAnimationFrame(() => target.focus());
   }
+
   function closeModal(modal) {
-    if (modal) modal.style.display = "none";
+    if (!modal) return;
+    modal.style.display = "none";
+    modal.setAttribute("aria-hidden", "true");
+
+    if (activeModal !== modal) return;
+    activeModal = null;
+    document.body.classList.remove("modal-open");
+
+    const focusTarget = modalReturnFocus;
+    modalReturnFocus = null;
+    if (focusTarget?.isConnected && !focusTarget.disabled) {
+      requestAnimationFrame(() => focusTarget.focus());
+    }
+  }
+
+  function openCart() {
+    openModal(cartModal);
   }
 
   if (cartBtn) cartBtn.addEventListener("click", openCart);
@@ -270,6 +363,53 @@
     if (e.target.classList.contains("modal")) closeModal(e.target);
   });
 
+  window.addEventListener("keydown", (e) => {
+    if (activeModal) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeModal(activeModal);
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const focusable = Array.from(
+          activeModal.querySelectorAll(modalFocusableSelector),
+        ).filter(
+          (element) =>
+            !element.hidden && element.getAttribute("aria-hidden") !== "true",
+        );
+
+        if (focusable.length === 0) {
+          e.preventDefault();
+          activeModal.focus();
+          return;
+        }
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (!activeModal.contains(document.activeElement)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+          return;
+        }
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
+    if (e.key === "Escape" && nav?.classList.contains("open")) {
+      e.preventDefault();
+      setNavOpen(false, true);
+    }
+  });
+
   function openQuantityModal(product) {
     currentProduct = product;
     currentProduct.quantity = product.minQuantity || 1;
@@ -281,7 +421,7 @@
     if (quantityProductName) {
       quantityProductName.textContent = `${product.name} (мин. ${product.minQuantity} шт)`;
     }
-    if (quantityModal) quantityModal.style.display = "block";
+    openModal(quantityModal, qtyInput || quantityModal);
   }
 
   if (qtyDecrease) {
@@ -328,7 +468,6 @@
     confirmQuantityBtn.addEventListener("click", () => {
       if (!currentProduct) return;
       currentProduct.quantity = parseInt(qtyInput.value) || 1;
-      closeModal(quantityModal);
       if (currentProduct.type === "simple") {
         addToCartDirect(currentProduct);
       } else {
@@ -415,25 +554,36 @@
   function openTeaSelectionModal(product) {
     if (!teaSlotsContainer || !teaSelectModal) return;
 
-    teaSlotsContainer.innerHTML = "";
+    teaSlotsContainer.replaceChildren();
     selectedTeas = new Array(product.count).fill("");
 
     for (let i = 0; i < product.count; i++) {
       const slotDiv = document.createElement("div");
       slotDiv.className = "tea-slot";
 
-      let optionsHtml =
-        '<option value="" disabled selected>Выберите вкус</option>';
+      const heading = document.createElement("h4");
+      heading.textContent = `Бомбочка ${i + 1}`;
+
+      const select = document.createElement("select");
+      select.className = "tea-select";
+      select.dataset.index = String(i);
+      select.setAttribute("aria-label", `Выберите вкус для бомбочки ${i + 1}`);
+
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Выберите вкус";
+      placeholder.disabled = true;
+      placeholder.selected = true;
+      select.appendChild(placeholder);
+
       teaFlavors.forEach((flavor) => {
-        optionsHtml += `<option value="${flavor}">${flavor}</option>`;
+        const option = document.createElement("option");
+        option.value = flavor;
+        option.textContent = flavor;
+        select.appendChild(option);
       });
 
-      slotDiv.innerHTML = `
-        <h4>Бомбочка ${i + 1}</h4>
-        <select class="tea-select" data-index="${i}">
-          ${optionsHtml}
-        </select>
-      `;
+      slotDiv.append(heading, select);
       teaSlotsContainer.appendChild(slotDiv);
     }
 
@@ -464,10 +614,11 @@
       };
     }
 
-    teaSelectModal.style.display = "block";
+    openModal(teaSelectModal, teaSlotsContainer.querySelector(".tea-select"));
   }
 
   function validateName(name) {
+    name = name.trim();
     if (!name || name.length < 2 || name.length > 100) {
       return {
         isValid: false,
@@ -538,6 +689,12 @@
   function setupFormValidation() {
     if (!contactForm || !nameInput || !phoneInput || !submitBtn) return;
 
+    function setFormFeedback(message, state = "") {
+      if (!formFeedback) return;
+      formFeedback.textContent = message;
+      formFeedback.dataset.state = state;
+    }
+
     function ensureErrorElement(inputId, errorId) {
       if (!document.getElementById(errorId)) {
         const input = document.getElementById(inputId);
@@ -545,6 +702,8 @@
           const errorDiv = document.createElement("div");
           errorDiv.className = "validation-message";
           errorDiv.id = errorId;
+          errorDiv.setAttribute("aria-live", "polite");
+          errorDiv.setAttribute("aria-atomic", "true");
           input.parentNode.insertBefore(errorDiv, input.nextSibling);
         }
       }
@@ -592,6 +751,8 @@
       if (!errorEl) return;
 
       const result = validator(input.value);
+      input.setAttribute("aria-invalid", String(!result.isValid));
+      setFormFeedback("");
 
       if (result.isValid) {
         input.classList.add("valid");
@@ -658,21 +819,35 @@
     const submitHandler = async (e) => {
       e.preventDefault();
 
-      if (!ORDERS_ENABLED) return;
-
       if (!isFormValid()) {
-        alert("Пожалуйста, исправьте ошибки в форме");
+        const fields = [
+          [nameInput, validateName, "name-error"],
+          [phoneInput, validatePhone, "phone-error"],
+          [emailInput, validateEmail, "email-error"],
+          [commentInput, validateComment, "comment-error"],
+        ].filter(([input]) => input);
+        const invalidField = fields.find(([input, validator]) => !validator(input.value).isValid);
+        if (invalidField) {
+          validateField(invalidField[0], invalidField[1], invalidField[2]);
+          invalidField[0].focus();
+        }
+        setFormFeedback("Пожалуйста, проверьте отмеченные поля.", "error");
+        return;
+      }
+
+      if (!ORDERS_ENABLED) {
+        setFormFeedback("Магазин временно не принимает заказы.", "info");
         return;
       }
       
       const quantityCheck = validateCartQuantities();
       if (!quantityCheck.valid) {
-        alert(quantityCheck.message);
+        setFormFeedback(quantityCheck.message, "error");
         return;
       }
 
       if (cart.length === 0) {
-        alert("Корзина пуста. Добавьте товары перед заказом.");
+        setFormFeedback("Корзина пуста. Добавьте товары перед заказом.", "error");
         return;
       }
 
@@ -702,7 +877,7 @@
         const sheetsResult = await sendToGoogleSheets(orderData);
 
         if (sheetsResult.success) {
-          alert("✅ Спасибо! Ваш заказ принят.");
+          setFormFeedback("Спасибо! Ваш заказ принят.", "success");
 
           cart = [];
           saveCart();
@@ -715,6 +890,7 @@
             if (input) {
               input.classList.remove("valid", "invalid");
               input.style.animation = "";
+              input.setAttribute("aria-invalid", "false");
             }
           });
 
@@ -730,14 +906,10 @@
 
           if (cartModal) closeModal(cartModal);
         } else {
-          alert(
-            "❌ Произошла ошибка при отправке. Пожалуйста, попробуйте позже.",
-          );
+          setFormFeedback("Не удалось отправить заказ. Пожалуйста, попробуйте позже.", "error");
         }
       } catch (error) {
-        alert(
-          "❌ Произошла ошибка при отправке. Пожалуйста, попробуйте позже.",
-        );
+        setFormFeedback("Не удалось отправить заказ. Пожалуйста, попробуйте позже.", "error");
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = originalText;

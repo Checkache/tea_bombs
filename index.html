@@ -43,11 +43,12 @@
         <span class="cart-count" id="cartCount">0</span>
       </button>
 
-      <button class="nav-toggle" id="navToggle" aria-label="Открыть меню">
+      <button class="nav-toggle" id="navToggle" type="button" aria-label="Открыть меню"
+        aria-controls="nav" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
 
-      <nav>
+      <nav aria-label="Основная навигация">
         <ul class="nav" id="nav">
           <li><a href="#hero">Главная</a></li>
           <li><a href="#catalog">Каталог</a></li>
@@ -61,7 +62,7 @@
   <main>
     <!-- Hero -->
     <section class="hero fade-in-section" id="hero">
-      <video class="hero-video" autoplay muted loop playsinline poster="images/fallback-image.jpg">
+      <video class="hero-video" autoplay muted loop playsinline poster="images/4-bombs.avif">
         <source src="video/videoclip-main.mp4" type="video/mp4">
       </video>
       <div class="hero-content">
@@ -472,24 +473,27 @@
           <div class="form-group" id="name-group">
             <label for="name">Имя <span class="required">*</span></label>
             <input type="text" id="name" name="name" placeholder="Как к вам обращаться?" required minlength="2"
+              autocomplete="name" aria-describedby="name-error" aria-invalid="false"
               maxlength="100" pattern="^[A-Za-zА-Яа-яЁё\s-]+$">
-            <div class="validation-message" id="name-error"></div>
+            <div class="validation-message" id="name-error" aria-live="polite" aria-atomic="true"></div>
             <!-- <small class="input-hint">Только буквы, пробел и дефис (от 2 до 100 символов)</small> -->
           </div>
 
           <!-- Поле Телефон -->
           <div class="form-group" id="phone-group">
             <label for="phone">Телефон <span class="required">*</span></label>
-            <input type="tel" id="phone" name="phone" placeholder="+7 (___) ___-__-__" required>
-            <div class="validation-message" id="phone-error"></div>
+            <input type="tel" id="phone" name="phone" placeholder="+7 (___) ___-__-__" required
+              autocomplete="tel" aria-describedby="phone-error" aria-invalid="false">
+            <div class="validation-message" id="phone-error" aria-live="polite" aria-atomic="true"></div>
             <!-- <small class="input-hint">В формате +7 (999) 123-45-67</small> -->
           </div>
 
           <!-- Поле Email -->
           <div class="form-group" id="email-group">
             <label for="email">Email <span class="optional">(необязательно)</span></label>
-            <input type="email" id="email" name="email" placeholder="your@email.ru">
-            <div class="validation-message" id="email-error"></div>
+            <input type="email" id="email" name="email" placeholder="your@email.ru" autocomplete="email"
+              aria-describedby="email-error" aria-invalid="false">
+            <div class="validation-message" id="email-error" aria-live="polite" aria-atomic="true"></div>
             <!-- <small class="input-hint">Например: name@domain.ru</small> -->
           </div>
 
@@ -497,12 +501,13 @@
           <div class="form-group" id="comment-group">
             <label for="comment">Комментарий к заказу <span class="optional">(необязательно)</span></label>
             <textarea id="comment" name="comment" rows="3" placeholder="Адрес доставки, пожелания по чаю..."
-              maxlength="300"></textarea>
-            <div class="validation-message" id="comment-error"></div>
-            <div class="char-counter"><span id="comment-count">0</span>/300 символов</div>
+              maxlength="300" aria-describedby="comment-error comment-count" aria-invalid="false"></textarea>
+            <div class="validation-message" id="comment-error" aria-live="polite" aria-atomic="true"></div>
+            <div class="char-counter" aria-live="polite" aria-atomic="true"><span id="comment-count">0</span>/300 символов</div>
           </div>
 
           <button type="submit" class="btn btn-primary" id="submit-btn" disabled>Заказы временно закрыты</button>
+          <p class="form-feedback" id="form-feedback" role="status" aria-live="polite" aria-atomic="true"></p>
         </form>
       </div>
     </section>
@@ -543,16 +548,17 @@
   <!-- MODALS -->
 
   <!-- 1. Quantity Modal -->
-  <div id="quantityModal" class="modal">
+  <div id="quantityModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true"
+    aria-labelledby="quantityModalTitle" tabindex="-1">
     <div class="modal-content">
-      <span class="close-modal">&times;</span>
-      <h3 class="modal-title font-accent">Количество</h3>
+      <button type="button" class="close-modal" aria-label="Закрыть окно">&times;</button>
+      <h3 class="modal-title font-accent" id="quantityModalTitle">Количество</h3>
       <p class="modal-subtitle" id="quantityProductName"></p>
 
       <div class="quantity-selector">
-        <button type="button" class="qty-btn" id="qtyDecrease">−</button>
-        <input type="number" id="qtyInput" value="1" min="1" max="99">
-        <button type="button" class="qty-btn" id="qtyIncrease">+</button>
+        <button type="button" class="qty-btn" id="qtyDecrease" aria-label="Уменьшить количество">−</button>
+        <input type="number" id="qtyInput" value="1" min="1" max="99" aria-label="Количество товаров">
+        <button type="button" class="qty-btn" id="qtyIncrease" aria-label="Увеличить количество">+</button>
       </div>
 
       <div class="modal-footer">
@@ -562,11 +568,12 @@
   </div>
 
   <!-- 2. Tea Selection Modal -->
-  <div id="teaSelectModal" class="modal">
+  <div id="teaSelectModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true"
+    aria-labelledby="teaSelectModalTitle" aria-describedby="teaSelectModalDescription" tabindex="-1">
     <div class="modal-content modal-lg">
-      <span class="close-modal">&times;</span>
-      <h3 class="modal-title font-accent">Выберите вкусы чая</h3>
-      <p class="modal-subtitle">Заполните слоты для бомбочек</p>
+      <button type="button" class="close-modal" aria-label="Закрыть окно">&times;</button>
+      <h3 class="modal-title font-accent" id="teaSelectModalTitle">Выберите вкусы чая</h3>
+      <p class="modal-subtitle" id="teaSelectModalDescription">Заполните слоты для бомбочек</p>
 
       <div id="teaSlotsContainer" class="tea-slots-grid">
         <!-- Slots generated by JS -->
@@ -579,10 +586,11 @@
   </div>
 
   <!-- 3. Cart Modal -->
-  <div id="cartModal" class="modal">
+  <div id="cartModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true"
+    aria-labelledby="cartModalTitle" tabindex="-1">
     <div class="modal-content">
-      <span class="close-modal">&times;</span>
-      <h3 class="modal-title font-accent">Ваша корзина</h3>
+      <button type="button" class="close-modal" aria-label="Закрыть окно">&times;</button>
+      <h3 class="modal-title font-accent" id="cartModalTitle">Ваша корзина</h3>
       <div id="cartItemsContainer" class="cart-items">
         <!-- Items generated by JS -->
         <p class="empty-cart-msg">Корзина пуста</p>

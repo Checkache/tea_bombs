@@ -51,6 +51,15 @@ button {
   font-family: inherit;
 }
 
+:focus-visible {
+  outline: 3px solid var(--color-sage-dark);
+  outline-offset: 3px;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
 /* --- Loader --- */
 .page-loader {
   position: fixed;
@@ -733,10 +742,33 @@ section {
   border-color: var(--color-sage);
 }
 
+.form-group input:focus-visible,
+.form-group textarea:focus-visible,
+.product-variant-select:focus-visible,
+.tea-select:focus-visible {
+  outline: 3px solid var(--color-sage-dark);
+  outline-offset: 2px;
+}
+
 .form-wrapper .btn-primary {
   width: 100%;
   padding: 1rem;
   margin-top: 0.5rem;
+}
+
+.form-feedback {
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--color-text-light);
+}
+
+.form-feedback[data-state="error"] {
+  color: #b13b35;
+}
+
+.form-feedback[data-state="success"] {
+  color: var(--color-sage-dark);
 }
 
 /* --- Footer --- */
@@ -826,6 +858,8 @@ section {
   width: 90%;
   max-width: 500px;
   position: relative;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
   animation: slideDown 0.3s ease;
 }
@@ -850,6 +884,14 @@ section {
   position: absolute;
   top: 1rem;
   right: 1.5rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   font-size: 2rem;
   font-weight: bold;
   cursor: pointer;
@@ -858,6 +900,7 @@ section {
 
 .close-modal:hover {
   color: var(--color-sage);
+  background: var(--color-cream);
 }
 
 .modal-title {
